@@ -2,10 +2,16 @@
 .git/
 .github/
 .gitignore
+**/.vscode/
 # ignore docs
 docs/
 # copy in licenses folder to the container
 !docs/licenses/
+!.vscode/
+!.vscode/tools/
+!.vscode/tools/setup_vscode.py
+!.vscode/tools/settings.template.json
+!.vscode/tools/launch.template.json
 # ignore logs
 **/logs/
 **/runs/

@@ -518,7 +518,9 @@ update_vscode_settings() {
     setup_vscode_script="${ISAACLAB_PATH}/.vscode/tools/setup_vscode.py"
     # check if the file exists before attempting to run it
     if [ -f "${setup_vscode_script}" ]; then
-        ${python_exe} "${setup_vscode_script}"
+        if ! ${python_exe} "${setup_vscode_script}"; then
+            echo "[WARNING] VSCode settings setup failed. Continuing because this does not affect Isaac Lab runtime."
+        fi
     else
         echo "[WARNING] Unable to find the script 'setup_vscode.py'. Aborting vscode settings setup."
     fi

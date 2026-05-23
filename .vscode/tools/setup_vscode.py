@@ -16,6 +16,7 @@ import re
 import sys
 import os
 import pathlib
+from typing import Iterable
 
 
 ISAACLAB_DIR = pathlib.Path(__file__).parents[2]
@@ -45,6 +46,14 @@ if not os.path.exists(isaacsim_dir):
 
 ISAACSIM_DIR = isaacsim_dir
 """Path to the isaac-sim directory."""
+
+
+def _find_first_existing_file(paths: Iterable[pathlib.Path]) -> pathlib.Path | None:
+    """Return the first existing file from the provided candidate paths."""
+    for path in paths:
+        if path.exists():
+            return path
+    return None
 
 
 def overwrite_python_analysis_extra_paths(isaaclab_settings: str) -> str:
@@ -153,13 +162,22 @@ def overwrite_default_python_interpreter(isaaclab_settings: str) -> str:
 
 
 def main():
+    vscode_tools_dir = ISAACLAB_DIR / ".vscode" / "tools"
     # Isaac Lab template settings
-    isaaclab_vscode_template_filename = os.path.join(ISAACLAB_DIR, ".vscode", "tools", "settings.template.json")
-    # make sure the Isaac Lab template settings file exists
-    if not os.path.exists(isaaclab_vscode_template_filename):
-        raise FileNotFoundError(
-            f"Could not find the Isaac Lab template settings file: {isaaclab_vscode_template_filename}"
+    isaaclab_vscode_template_path = _find_first_existing_file(
+        (
+            vscode_tools_dir / "settings.template.json",
+            ISAACLAB_DIR / "tools" / "template" / "templates" / "external" / ".vscode" / "tools" / "settings.template.json",
         )
+    )
+    # make sure the Isaac Lab template settings file exists
+    if isaaclab_vscode_template_path is None:
+        print(
+            "[WARN] Could not find the Isaac Lab template settings file. "
+            "Skipping VSCode settings setup because this does not affect runtime behavior."
+        )
+        return
+    isaaclab_vscode_template_filename = os.fspath(isaaclab_vscode_template_path)
     # read the Isaac Lab template settings file
     with open(isaaclab_vscode_template_filename) as f:
         isaaclab_template_settings = f.read()
@@ -186,8 +204,14 @@ def main():
 
     # copy the launch.json file if it doesn't exist
     isaaclab_vscode_launch_filename = os.path.join(ISAACLAB_DIR, ".vscode", "launch.json")
-    isaaclab_vscode_template_launch_filename = os.path.join(ISAACLAB_DIR, ".vscode", "tools", "launch.template.json")
-    if not os.path.exists(isaaclab_vscode_launch_filename):
+    isaaclab_vscode_template_launch_path = _find_first_existing_file(
+        (
+            vscode_tools_dir / "launch.template.json",
+            ISAACLAB_DIR / "tools" / "template" / "templates" / "external" / ".vscode" / "tools" / "launch.template.json",
+        )
+    )
+    if not os.path.exists(isaaclab_vscode_launch_filename) and isaaclab_vscode_template_launch_path is not None:
+        isaaclab_vscode_template_launch_filename = os.fspath(isaaclab_vscode_template_launch_path)
         # read template launch settings
         with open(isaaclab_vscode_template_launch_filename) as f:
             isaaclab_template_launch_settings = f.read()
@@ -199,6 +223,8 @@ def main():
         # write the Isaac Lab launch settings file
         with open(isaaclab_vscode_launch_filename, "w") as f:
             f.write(isaaclab_launch_settings)
+    elif not os.path.exists(isaaclab_vscode_launch_filename):
+        print("[WARN] Could not find the Isaac Lab launch template file. Skipping launch.json generation.")
 
 
 if __name__ == "__main__":
